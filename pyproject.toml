@@ -1,7 +1,7 @@
 [project]
-name = "sponsor-outreach-agent"
-version = "0.2.0"
-description = "AI-powered Formula SAE sponsor outreach: personalized emails, pipeline status, and Gmail delivery."
+name = "outreach-agent"
+version = "0.3.0"
+description = "Draft, approve, send and track email outreach, with an MCP server."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -11,11 +11,15 @@ dependencies = [
     "google-auth>=2.30",
     "google-auth-oauthlib>=1.2",
     "google-api-python-client>=2.140",
+    "mcp>=2,<3",
 ]
 
 [project.scripts]
-sponsor-outreach-agent = "main:main"
-lead-followup-agent = "main:main"
+outreach = "outreach.cli:main"
+outreach-mcp = "outreach.mcp_server:main"
+
+[tool.setuptools]
+packages = ["outreach"]
 
 [tool.black]
 line-length = 100
@@ -30,4 +34,4 @@ select = ["E", "F", "I", "B", "UP", "ANN"]
 ignore = ["ANN401"]
 
 [tool.ruff.lint.per-file-ignores]
-"main.py" = ["ANN201"]
+"tests/*" = ["ANN"]

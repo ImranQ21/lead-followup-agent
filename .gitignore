@@ -1,23 +1,27 @@
-# Secrets & credentials
+# Secrets and credentials
 .env
 credentials.json
 token.json
 
-# Sponsor / lead data & generated logs (may contain personal info)
+# Private outreach data: contacts, templates, attachments
+tracks.json
+state.json
+state.tmp
+*.csv
+!examples/*.csv
+*.pdf
 sponsors.json
 leads.json
 sent.json
 *.log
 
-# Python
+# Python and tooling
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 *.egg-info/
 .ruff_cache/
-
-# Editor / tooling
 .claude/
 .vscode/
 .idea/
