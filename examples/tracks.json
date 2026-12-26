@@ -1,0 +1,35 @@
+{
+  "internship": {
+    "subject": "Summer 2027 Intern at {company} | {sender}",
+    "body": "Good {time_of_day} {name},\n\nI am Your Name, a Texas A&M Industrial and Systems Engineering student graduating Month Year. {personal_line}\n\nI have applied to {company} Summer 2027 roles. Would you have 15 minutes sometime for advice? No worries at all if not.\n\nThank you for your time.\n{signature}",
+    "ai_instructions": "Write one or two sentences in first person that start with 'I came across' and connect the recipient's background to the sender's work: agentic AI, LLM evaluation, Claude API tool use and Python. Plain and matter-of-fact, no flattery.",
+    "followup": "I wanted to follow up on my note below. I would still value 15 minutes if your schedule allows.\n\nThank you,\n{signature}",
+    "values": {
+      "sender": "Your Name",
+      "signature": "Your Name '29 | linkedin.com/in/you"
+    },
+    "attachment": "resume.pdf",
+    "followup_days": 7,
+    "max_followups": 1,
+    "label": "Summer 2027 Outreach"
+  },
+  "startup": {
+    "subject": "Student Research: {topic}",
+    "body": "{hello}\n\nI'm {sender}, an Industrial and Systems Engineering student at Texas A&M. I'm doing some research to get some info on how {research}. I have some questions:\n\n{questions}\n\nThank you,\n{sender}\nTexas A&M University",
+    "followup": "I wanted to follow up on my note below. Even a short answer to one question would help my research, and if someone else handles this, I would be grateful for a pointer.\n\nThank you,\n{sender}",
+    "values": {
+      "sender": "Your Name"
+    },
+    "followup_days": 7,
+    "max_followups": 1,
+    "label": "Outreach",
+    "segments": {
+      "example": {
+        "label": "Outreach/Example",
+        "topic": "Your Topic",
+        "research": "small businesses handle your topic",
+        "questions": "1. Who handles this today?\n2. Which tools do you use, and what don't they do?"
+      }
+    }
+  }
+}
