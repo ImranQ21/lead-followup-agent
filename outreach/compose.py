@@ -50,6 +50,7 @@ def compose(
         "company": contact.company,
         "notes": contact.notes,
         "time_of_day": greeting_word(now),
+        "hello": f"Hello {contact.name}," if contact.name else "Hello,",
         **track.get("values", {}),
         **track.get("segments", {}).get(contact.segment, {}),
     }

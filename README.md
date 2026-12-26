@@ -1,8 +1,22 @@
-# Outreach Agent
+# Networking Outreach Agent
 
 Draft, approve, send and track email outreach from your own Gmail. Works as a command line tool
 and as an MCP server, so an assistant such as Claude can draft and send for you without being able
 to approve its own emails.
+
+## Tracks
+
+| Track | For | How a draft is written | Gmail labels |
+|---|---|---|---|
+| `internship` | Recruiters and alumni, resume attached | Template plus one AI-written line from your notes | `Summer 2027 Outreach` |
+| `startup` | Customer research with businesses | Fixed questions per segment, no AI | `Outreach` and `Outreach/<segment>` |
+
+Record who you have already emailed before the first batch:
+
+```bash
+outreach import internship "Summer 2027 Outreach"
+outreach import startup "Outreach/Example" --segment example
+```
 
 ## Safety rules
 
@@ -27,11 +41,11 @@ Create a Google Cloud "Desktop app" OAuth client with the Gmail API enabled and 
 
 ```bash
 outreach add-csv examples/contacts.csv
-outreach preview default            # drafts only, prints a batch id
+outreach preview internship            # drafts only, prints a batch id
 outreach approve BATCH_ID           # read every draft, type yes
 outreach send BATCH_ID
 outreach sync                       # mark replies and bounces
-outreach preview default --follow-up
+outreach preview startup --follow-up
 outreach status
 ```
 
