@@ -6,6 +6,9 @@ token.json
 # Private outreach data: contacts, templates, attachments
 tracks.json
 state.json
+state.backup.json
+sheet.json
+sheet-cache.json
 state.tmp
 *.csv
 !examples/*.csv

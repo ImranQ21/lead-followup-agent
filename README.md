@@ -59,6 +59,14 @@ A local page to check replies, review follow-up drafts and send the ones you tic
 listens on this computer. On Windows, add `--shortcut` once to get a Desktop icon.
 Add `"start_date": "YYYY-MM-DD"` to a track to hold its follow-ups until that day.
 
+### Google Sheet (optional)
+
+Enable the Google Sheets API in the same Google Cloud project, then save `sheet.json` in the
+private folder: `{"id": "SPREADSHEET_ID", "tab": "TAB_NAME"}`. The tab needs the columns `email`,
+`replied_or_bounced` and `next_action`, and can have `name`, `company_or_domain` and
+`notes_for_claude`. The next Refresh asks you to sign in again. The sheet is only ever read.
+Anyone it marks as replied, bounced or "Do not contact" gets no follow-up.
+
 ## MCP
 
 ```json

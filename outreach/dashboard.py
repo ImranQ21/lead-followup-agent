@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from outreach import app
+from outreach import app, sheet
 from outreach.engine import Engine
 from outreach.gmail import Gmail
 from outreach.store import STOPPED, Store
@@ -93,8 +93,9 @@ def snapshot(engine: Engine) -> dict[str, Any]:
     """Everything the page shows."""
     today = date.today()
     info = engine.status(today)
-    people, upcoming = [], {}
+    people, upcoming, listed = [], {}, saved_sheet()
     for c in engine.store.contacts.values():
+        extra = listed.get(c.email, {})
         config = engine.tracks.get(c.track, {})
         last = c.last_sent
         if not last and c.follow_up_on:
@@ -110,9 +111,11 @@ def snapshot(engine: Engine) -> dict[str, Any]:
         people.append(
             {
                 "email": c.email,
-                "name": c.name,
-                "company": c.company,
+                "name": extra.get("name") or c.name,
+                "company": extra.get("company") or c.company,
                 "about": c.notes,
+                "notes": extra.get("notes", ""),
+                "next": extra.get("next", ""),
                 "segment": c.segment,
                 "track": c.track,
                 "status": c.status,
@@ -164,6 +167,30 @@ def import_labels(engine: Engine, gmail: Gmail) -> int:
     return added
 
 
+def saved_sheet() -> dict[str, dict[str, str]]:
+    """The sheet as it was at the last check."""
+    path = app.home() / "sheet-cache.json"
+    with _FILE:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def check_sheet(engine: Engine, gmail: Gmail) -> dict[str, Any]:
+    """Read the sheet, if one is set up. A sheet problem never blocks the Gmail work."""
+    if not (app.home() / sheet.CONFIG).exists():
+        return {}
+    JOB["text"] = "Reading your sheet"
+    try:
+        people = sheet.fetch(app.home(), gmail.creds)
+    except Exception as exc:  # noqa: BLE001 - shown in the page
+        return {"sheet_error": str(getattr(exc, "reason", "") or exc)}
+    with _FILE:
+        (app.home() / "sheet-cache.json").write_text(json.dumps(people), encoding="utf-8")
+    return {
+        "sheet_stopped": sheet.stop_contacts(engine.store, people),
+        "sheet_only": [e for e in people if e not in engine.store.contacts],
+    }
+
+
 def do_refresh() -> dict[str, Any]:
     state = app.home() / "state.json"
     if state.exists():  # keep the previous copy, since a refresh rewrites it
@@ -172,7 +199,7 @@ def do_refresh() -> dict[str, Any]:
     added = import_labels(engine, gmail)
     JOB["text"] = "Checking for replies"
     changed = engine.sync(gmail)
-    return {"kind": "refresh", "added": added, **changed}
+    return {"kind": "refresh", "added": added, **changed, **check_sheet(engine, gmail)}
 
 
 def do_preview(track: str) -> dict[str, Any]:
@@ -180,9 +207,10 @@ def do_preview(track: str) -> dict[str, Any]:
     JOB["text"] = "Checking for replies first"
     gmail = connect()
     engine.sync(gmail)
+    extra = check_sheet(engine, gmail)
     JOB["text"] = "Writing drafts"
     result = engine.preview(track, follow_up=True, writer=None)
-    return {"kind": "preview", "track": track, **result}
+    return {"kind": "preview", "track": track, **result, **extra}
 
 
 def do_send(batch_id: str, emails: list[str]) -> dict[str, Any]:
@@ -202,8 +230,9 @@ def do_send(batch_id: str, emails: list[str]) -> dict[str, Any]:
         return real(*args, **kwargs)
 
     gmail.send = counted
+    extra = check_sheet(engine, gmail)
     JOB["text"] = "Checking for replies before sending"
-    return {"kind": "send", **engine.send(batch_id, gmail)}
+    return {"kind": "send", **engine.send(batch_id, gmail), **extra}
 
 
 class Handler(BaseHTTPRequestHandler):

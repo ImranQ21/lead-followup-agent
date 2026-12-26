@@ -123,7 +123,7 @@ th{padding:2px 0}th button{padding-left:16px;padding-right:4px}td{padding-left:1
 <nav id="side" aria-label="Tracks"><div class="name"><span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#04130b"><path d="M2 12 22 3l-5 18-5-6z"/></svg></span>Outreach</div><div class="label">Tracks</div><div id="tabs"></div>
 <div class="foot"><span class="mute" id="when"></span></div></nav>
 <main>
-<header class="top"><div><h1 id="head"></h1><p>Click a person to read your emails with them.</p></div><div class="checked"><span class="mute" id="checked"></span><button class="quiet" id="refresh">Refresh from Gmail</button></div></header>
+<header class="top"><div><h1 id="head"></h1><p>Click a person to read your emails with them.</p></div><div class="checked"><span class="mute" id="checked"></span><button class="quiet" id="refresh">Refresh</button></div></header>
 <div id="stats" role="group" aria-label="Show contacts by status"></div>
 <div class="bar" id="job" role="status" aria-live="polite" hidden></div>
 <section id="todo" aria-label="What to do now"></section>
@@ -191,7 +191,7 @@ function detail(){
  const h=cache[p.email];
  const trail=!h?`<p class="mute">Loading emails from Gmail…</p>`:h.error?`<p class="bounced">${esc(h.error)}</p>`:h.length?h.map(m=>`<div class="msg ${m.mine?"mine":""}"><div class="row"><b>${m.mine?"You":esc(m.from.replace(/<.*>/,"").replace(/"/g,"").trim()||p.email)}</b><span class="mute">${new Date(m.time).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div><div class="mute">${esc(m.subject)}</div><pre>${esc(m.body)}</pre></div>`).join(""):`<p class="mute">No emails found.</p>`;
  el.innerHTML=`<div class="row"><div><h2>${esc(title(p))}</h2><div class="mute">${esc(p.email)}</div></div><button id="shut" data-shut="1">Close</button></div>
- <dl class="facts"><dt>Company</dt><dd>${esc(company(p)||"Unknown")}</dd><dt>Description</dt><dd>${esc(about(p)||"None saved")}</dd><dt>Status</dt><dd class="${esc(p.status)}">${label[p.status]||esc(p.status)}</dd><dt>Last emailed</dt><dd>${fmt(p.last)||"Not yet"}</dd>${p.due?`<dt>Follow-up</dt><dd>${fmt(p.due)}</dd>`:""}</dl>
+ <dl class="facts"><dt>Company</dt><dd>${esc(company(p)||"Unknown")}</dd><dt>Description</dt><dd>${esc(about(p)||"None saved")}</dd><dt>Status</dt><dd class="${esc(p.status)}">${label[p.status]||esc(p.status)}</dd><dt>Last emailed</dt><dd>${fmt(p.last)||"Not yet"}</dd>${p.due?`<dt>Follow-up</dt><dd>${fmt(p.due)}</dd>`:""}${p.next?`<dt>Next step</dt><dd>${esc(p.next)}</dd>`:""}${p.notes?`<dt>Sheet notes</dt><dd>${esc(p.notes)}</dd>`:""}</dl>
  <div>${mail(p)}</div>
  <h2 style="margin-top:20px">Emails</h2>${trail}${p.stopped?"":`<div class="never"><button data-close="${esc(p.email)}">Never email again</button></div>`}`;
 }
@@ -219,13 +219,18 @@ function showChecked(){
  $("checked").textContent=at?"Last checked "+new Date(at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
 }
 showChecked();
+const few=a=>a.slice(0,3).join(", ")+(a.length>3?` and ${a.length-3} more`:"");
+function sheetNote(r){
+ if(r.sheet_error)return " Your sheet could not be read, so only Gmail was checked: "+r.sheet_error;
+ return (r.sheet_stopped?.length?` Follow-ups stopped because of your sheet: ${few(r.sheet_stopped)}.`:"")+(r.sheet_only?.length?` In your sheet but not found in Gmail labels: ${few(r.sheet_only)}.`:"");
+}
 function finished(r){
  if(!r)return;
  for(const k in cache)delete cache[k];shown="";
  if(r.kind==="refresh"){try{localStorage.setItem("checked",new Date().toISOString())}catch(e){}showChecked()}
- if(r.kind==="refresh")note=`Up to date. ${r.replied.length} new replies, ${r.bounced.length} bounced, ${r.added} new contacts.`;
- if(r.kind==="send")note=`Sent ${r.sent.length}. Skipped ${r.skipped.length}.`+(r.failed.length?" Problems: "+r.failed.join("; "):"");
- if(r.kind==="preview"){note=r.problems.join("; ");showDrafts(r)}
+ if(r.kind==="refresh")note=`Up to date. ${r.replied.length} new replies, ${r.bounced.length} bounced, ${r.added} new contacts.`+sheetNote(r);
+ if(r.kind==="send")note=`Sent ${r.sent.length}. Skipped ${r.skipped.length}.`+(r.failed.length?" Problems: "+r.failed.join("; "):"")+sheetNote(r);
+ if(r.kind==="preview"){note=(r.problems.join("; ")+sheetNote(r)).trim();showDrafts(r)}
 }
 function showDrafts(r){
  batch=r.batch_id;$("dt").textContent=`${r.drafts.length} ${r.track} follow-up${r.drafts.length===1?"":"s"}`;

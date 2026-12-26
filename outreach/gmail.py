@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import html
+import json
 import mimetypes
 import re
 from email.message import EmailMessage
@@ -11,8 +12,22 @@ from email.utils import getaddresses, parseaddr
 from pathlib import Path
 from typing import Any
 
+from outreach import sheet
+
 # One scope covers reading replies, sending and labelling.
 SCOPES = ["https://www.googleapis.com/auth/gmail.modify"]
+
+
+def scopes_for(home: Path) -> list[str]:
+    """Gmail, plus read-only Sheets once a sheet is set up."""
+    return SCOPES + ([sheet.SCOPE] if (home / sheet.CONFIG).exists() else [])
+
+
+def covers(token: Path, scopes: list[str]) -> bool:
+    """Whether a saved sign-in already allows everything we need."""
+    if not token.exists():
+        return False
+    return set(scopes) <= set(json.loads(token.read_text(encoding="utf-8")).get("scopes") or [])
 
 
 class Gmail:
@@ -25,15 +40,18 @@ class Gmail:
         from googleapiclient.discovery import build
 
         token, secret = home / "token.json", home / "credentials.json"
-        creds = Credentials.from_authorized_user_file(token, SCOPES) if token.exists() else None
+        scopes, creds = scopes_for(home), None
+        if covers(token, scopes):
+            creds = Credentials.from_authorized_user_file(token, scopes)
         if not creds or not creds.valid:
             if creds and creds.expired and creds.refresh_token:
                 creds.refresh(Request())
             else:
-                creds = InstalledAppFlow.from_client_secrets_file(secret, SCOPES).run_local_server(
+                creds = InstalledAppFlow.from_client_secrets_file(secret, scopes).run_local_server(
                     port=0
                 )
             token.write_text(creds.to_json(), encoding="utf-8")
+        self.creds = creds
         self.service = build("gmail", "v1", credentials=creds, cache_discovery=False)
         self.api = self.service.users()
         self.address = self.api.getProfile(userId="me").execute()["emailAddress"].lower()
