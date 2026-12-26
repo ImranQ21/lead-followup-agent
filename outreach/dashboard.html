@@ -2,51 +2,76 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Outreach</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--line:#e3e6eb;--text:#15181d;--mute:#5a6370;--acc:#2456d6;--on:#fff;--soft:#eaf0fd;--ok:#146c43;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--line:#2b303a;--text:#eef0f4;--mute:#a3abb8;--acc:#8fb0ff;--on:#0c1530;--soft:#1f2940;--ok:#6fd6a0;--bad:#ff9a92}}
+:root{color-scheme:dark;--bg:#070a12;--card:rgba(255,255,255,.045);--solid:#111626;--line:rgba(255,255,255,.1);--text:#f2f5fb;--mute:#9aa6bd;--acc:#6ea8ff;--acc2:#9b7bff;--ok:#4fe0a5;--bad:#ff8c84;--warn:#ffcb6b}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:760px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:24px;font-weight:600}h2{font-size:17px;font-weight:600;margin:28px 0 10px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;min-height:100vh;padding:28px clamp(18px,3vw,48px) 48px}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 40% at 25% 20%,rgba(72,120,255,.28),transparent 70%),radial-gradient(35% 35% at 80% 15%,rgba(150,100,255,.22),transparent 70%),radial-gradient(45% 40% at 65% 90%,rgba(40,200,180,.13),transparent 70%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(4%,3%,0) scale(1.08)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.wrap{max-width:1360px;margin:0 auto}
+header,main>*{animation:rise .5s ease both}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#2456d6,#7a5cff);display:grid;place-items:center;box-shadow:0 8px 28px rgba(80,110,255,.45)}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+h2{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
 .mute{color:var(--mute);font-size:14px}
-button{font:inherit;cursor:pointer;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
-button.primary{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
-button:disabled{opacity:.5;cursor:default}
+button{font:inherit;cursor:pointer;min-height:44px;padding:9px 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);transition:transform .15s,background .15s,box-shadow .15s}
+button:hover:not(:disabled){background:rgba(255,255,255,.1);transform:translateY(-1px)}
+button.primary{background:linear-gradient(135deg,#3b74f0,#7a5cff);border:0;color:#fff;font-weight:600;box-shadow:0 8px 24px rgba(90,100,255,.4)}
+button:disabled{opacity:.45;cursor:default}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:12px}
+.card,.panel,.stats>div{background:var(--card);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px)}
+.card{padding:26px;margin-bottom:16px}.panel{padding:22px;margin-bottom:16px}
+.hero{background:linear-gradient(135deg,rgba(59,116,240,.22),rgba(122,92,255,.14));border-color:rgba(130,160,255,.35)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
-.big{font-size:19px;font-weight:600}
-#job{background:var(--soft);border-color:var(--acc)}#job.err{border-color:var(--bad);background:var(--card);color:var(--bad)}
-progress{width:100%;height:8px;margin-top:10px;accent-color:var(--acc)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
-.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
-.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
-ul{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px}
-li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}li:last-child{border:0}
+.big{font-size:22px;font-weight:650;letter-spacing:-.01em}
+#job{border-color:var(--acc)}#job.err{border-color:var(--bad);color:var(--bad)}
+progress{width:100%;height:8px;margin-top:12px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.stats>div{padding:20px 22px;position:relative;overflow:hidden}
+.stats>div::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.stats b{display:block;font-size:40px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--c)}
+.mix{display:flex;height:10px;border-radius:9px;overflow:hidden;background:var(--line);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+ul{list-style:none}
+li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 8px;border-bottom:1px solid var(--line);border-radius:8px}li:last-child{border:0}
+li:hover{background:rgba(255,255,255,.04)}
 li>span{min-width:0;overflow-wrap:anywhere}
+.who{display:flex;gap:12px;align-items:center;min-width:0}
+.av{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,#2456d6,#7a5cff)}
+.bar{height:6px;border-radius:6px;background:linear-gradient(90deg,#3b74f0,#9b7bff);margin-top:6px}
+#replies{max-height:calc(100vh - 340px);min-height:220px;overflow:auto}
 a{color:var(--acc);white-space:nowrap}
-summary{cursor:pointer;font-weight:600;margin:28px 0 10px;min-height:32px}
-input[type=search]{width:100%;font:inherit;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);margin-bottom:10px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details[open] summary{margin-bottom:12px}
+input[type=search]{width:100%;font:inherit;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--text);margin-bottom:10px}
 .replied{color:var(--ok)}.bounced{color:var(--bad)}
-dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;width:min(640px,94vw);max-height:90vh;margin:auto;padding:0}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-.dh,.df{padding:16px 20px}.dh{border-bottom:1px solid var(--line)}.df{border-top:1px solid var(--line)}
-.list{max-height:52vh;overflow:auto;padding:0 20px}
+dialog{background:var(--solid);color:var(--text);border:1px solid var(--line);border-radius:18px;width:min(720px,94vw);max-height:90vh;margin:auto;padding:0;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(2,4,10,.7);backdrop-filter:blur(6px)}
+.dh,.df{padding:18px 22px}.dh{border-bottom:1px solid var(--line)}.df{border-top:1px solid var(--line)}
+.list{max-height:56vh;overflow:auto;padding:0 22px}
 .d{border-bottom:1px solid var(--line);padding:14px 0}.d label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;overflow-wrap:anywhere}
 input[type=checkbox]{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--acc)}
 .d details{margin-left:32px}.d summary{margin:4px 0;font-weight:400;font-size:14px;color:var(--acc)}
 pre{white-space:pre-wrap;font:inherit;font-size:14px;color:var(--mute)}
-@media (max-width:520px){.stats{grid-template-columns:1fr 1fr}}
-</style></head><body>
-<header><div><h1>Outreach</h1><div class="mute" id="when"></div></div><button id="refresh">Refresh from Gmail</button></header>
+@media (max-width:900px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}#replies{max-height:none}}
+@media (prefers-reduced-motion:reduce){*,body::before{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+<header><div class="brand"><div class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M2 12 22 3l-5 18-5-6z"/></svg></div><div><h1>Outreach</h1><div class="mute" id="when"></div></div></div><button id="refresh">Refresh from Gmail</button></header>
 <main>
 <div class="card" id="job" role="status" aria-live="polite" hidden></div>
-<section id="todo" aria-label="What to do now"></section>
 <div class="stats" id="stats"></div>
-<h2>Replies</h2><ul id="replies"></ul>
-<details><summary id="allsum">All contacts</summary>
+<div class="mix" id="mix" role="img"></div>
+<div class="grid"><div>
+<section id="todo" aria-label="What to do now"></section>
+<details class="panel"><summary id="allsum">All contacts</summary>
 <input type="search" id="q" placeholder="Search by name or email" aria-label="Search contacts"><ul id="rows"></ul><p class="mute" id="more"></p></details>
-</main>
+</div>
+<section class="panel"><h2>Replies</h2><ul id="replies"></ul></section>
+</div>
+</main></div>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div class="big" id="dt"></div><div class="mute">Untick anyone to skip them. Nothing sends until you press Send.</div></div>
 <div class="list" id="drafts"></div>
 <div class="df row"><button id="cancel">Cancel</button><button class="primary" id="go">Send</button></div></dialog>
@@ -64,13 +89,16 @@ function render(){
  const P=S.people,count=s=>P.filter(p=>p.status===s).length;
  $("when").textContent=fmt(S.today)+" · "+S.left+" sends left today";
  const ready=Object.entries(S.tracks).filter(([,v])=>v.follow_ups_due);
- let h=ready.map(([t,v])=>{const n=Math.min(v.follow_ups_due,S.left);return `<div class="card row"><div><div class="big">${v.follow_ups_due} ${esc(t)} follow-ups are ready</div><div class="mute">${S.left?`Review up to ${n} now`:"Daily limit reached. Come back tomorrow."}</div></div><button class="primary act" data-draft="${esc(t)}" ${S.left&&!S.job.running?"":"disabled"}>Review drafts</button></div>`}).join("");
- if(!h)h=`<div class="card"><div class="big">Nothing to send today</div><div class="mute">Check back on the next date below.</div></div>`;
- if(S.upcoming.length)h+=`<h2>Coming up</h2><ul>${S.upcoming.slice(0,4).map(u=>`<li><span>${u.count} ${esc(u.track)} follow-ups</span><b>${fmt(u.date)}</b></li>`).join("")}</ul>`;
+ let h=ready.map(([t,v])=>{const n=Math.min(v.follow_ups_due,S.left);return `<div class="card hero row"><div><div class="big">${v.follow_ups_due} ${esc(t)} follow-ups are ready</div><div class="mute">${S.left?`Review up to ${n} now`:"Daily limit reached. Come back tomorrow."}</div></div><button class="primary act" data-draft="${esc(t)}" ${S.left&&!S.job.running?"":"disabled"}>Review drafts</button></div>`}).join("");
+ if(!h)h=`<div class="card hero"><div class="big">Nothing to send today</div><div class="mute">Check back on the next date below.</div></div>`;
+ if(S.upcoming.length){const up=S.upcoming.slice(0,5),max=Math.max(...up.map(u=>u.count));h+=`<div class="panel"><h2>Coming up</h2><ul>${up.map(u=>`<li><span style="flex:1">${u.count} ${esc(u.track)} follow-ups<div class="bar" style="width:${Math.max(4,100*u.count/max)}%"></div></span><b>${fmt(u.date)}</b></li>`).join("")}</ul></div>`}
  $("todo").innerHTML=h;
- $("stats").innerHTML=[["Contacted",P.filter(p=>p.status!=="new").length],["Replied",count("replied")],["Waiting",count("sent")],["Bounced",count("bounced")]].map(([l,v])=>`<div><b>${v}</b><span class="mute">${l}</span></div>`).join("");
+ const sts=[["Contacted",P.filter(p=>p.status!=="new").length,"var(--acc)"],["Replied",count("replied"),"var(--ok)"],["Waiting",count("sent"),"var(--warn)"],["Bounced",count("bounced"),"var(--bad)"]];
+ $("stats").innerHTML=sts.map(([l,v,c])=>`<div style="--c:${c}"><b>${v}</b><span class="mute">${l}</span></div>`).join("");
+ $("mix").innerHTML=sts.slice(1).map(([l,v,c])=>`<span style="flex:${v} 0 0;background:${c}" title="${l}: ${v}"></span>`).join("");
+ $("mix").setAttribute("aria-label",sts.slice(1).map(([l,v])=>`${v} ${l.toLowerCase()}`).join(", "));
  const rep=P.filter(p=>p.status==="replied").sort((a,b)=>b.last.localeCompare(a.last));
- $("replies").innerHTML=rep.map(p=>`<li><span>${who(p)}</span>${mail(p)}</li>`).join("")||`<li class="mute">No replies yet.</li>`;
+ $("replies").innerHTML=rep.map(p=>`<li><span class="who"><span class="av" aria-hidden="true">${esc((p.name||p.email)[0].toUpperCase())}</span><span style="min-width:0;overflow-wrap:anywhere">${who(p)}</span></span>${mail(p)}</li>`).join("")||`<li class="mute">No replies yet.</li>`;
  const q=$("q").value.toLowerCase(),list=P.filter(p=>(p.email+" "+p.name+" "+p.subject).toLowerCase().includes(q)).sort((a,b)=>b.last.localeCompare(a.last));
  const label={sent:"Waiting for reply",replied:"Replied",bounced:"Bounced",closed:"Stopped",opted_out:"Asked to stop",new:"Not emailed"};
  $("allsum").textContent=`All contacts (${P.length})`;
@@ -115,6 +143,8 @@ document.addEventListener("click",e=>{const d=e.target.dataset;
 $("drafts").onchange=count;
 $("cancel").onclick=()=>$("dlg").close();
 $("go").onclick=()=>{const emails=boxes().filter(b=>b.checked).map(b=>b.value);if(!confirm(`Send ${emails.length} emails from your Gmail now?`))return;$("dlg").close();act("/api/send",{batch_id:batch,emails})};
+// Fill the screen, even if the browser ignored the start-maximized flag.
+try{moveTo(0,0);resizeTo(screen.availWidth,screen.availHeight)}catch(e){}
 load().catch(e=>alert(e.message));
 setInterval(()=>load().catch(()=>{$("job").hidden=false;$("job").className="card err";$("job").textContent="The dashboard stopped. Close this window and open Outreach again."}),2000);
 </script></body></html>

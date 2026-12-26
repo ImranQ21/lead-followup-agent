@@ -277,7 +277,7 @@ def open_window(url: str) -> None:
     ]
     browser = next((str(p) for p in paths if p.exists()), shutil.which("google-chrome"))
     if browser:
-        subprocess.Popen([browser, f"--app={url}", "--window-size=1000,900"])
+        subprocess.Popen([browser, f"--app={url}", "--start-maximized"])
     else:
         webbrowser.open(url)
 
