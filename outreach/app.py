@@ -20,9 +20,14 @@ def home() -> Path:
 def engine() -> Engine:
     """Load the engine."""
     load_dotenv(home() / ".env")
+    tracks = load_tracks(home() / "tracks.json")
+    # Attachment paths are relative to the private folder, wherever we were started from.
+    for track in tracks.values():
+        if track.get("attachment"):
+            track["attachment"] = str(home() / Path(track["attachment"]).expanduser())
     return Engine(
         Store(home() / "state.json"),
-        load_tracks(home() / "tracks.json"),
+        tracks,
         daily_cap=int(os.getenv("DAILY_CAP", str(DEFAULT_DAILY_CAP))),
     )
 
