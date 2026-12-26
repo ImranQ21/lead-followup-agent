@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import html
 import mimetypes
 from email.message import EmailMessage
 from email.utils import getaddresses, parseaddr
@@ -51,6 +52,8 @@ class Gmail:
         if in_reply_to:
             message["In-Reply-To"] = message["References"] = in_reply_to
         message.set_content(body)
+        # Gmail hard-wraps plain text; the HTML part lets lines fit the reader's screen.
+        message.add_alternative(to_html(body), subtype="html")
         if attachment:
             path = Path(attachment).expanduser()
             kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -79,9 +82,11 @@ class Gmail:
         data = self.api.threads().get(userId="me", id=thread_id, format="metadata").execute()
         return [_headers(m) for m in data.get("messages", [])]
 
-    def bounces_for(self, email: str) -> bool:
-        """True if a delivery failure mentions this address."""
+    def bounces_for(self, email: str, since: str = "") -> bool:
+        """True if a delivery failure since that date (YYYY-MM-DD) mentions this address."""
         query = f'from:(mailer-daemon OR postmaster) "{email}"'
+        if since:
+            query += f" after:{since.replace('-', '/')}"
         return bool(self.api.messages().list(userId="me", q=query).execute().get("messages"))
 
     def find_label(self, name: str) -> str:
@@ -133,3 +138,9 @@ def address_of(value: str) -> str:
 def recipients_of(value: str) -> list[str]:
     """The bare addresses in a To header."""
     return [addr.lower() for _, addr in getaddresses([value]) if addr]
+
+
+def to_html(body: str) -> str:
+    """Plain text as simple HTML: blank lines separate paragraphs."""
+    blocks = [html.escape(block).replace("\n", "<br>") for block in body.strip().split("\n\n")]
+    return '<div dir="ltr">' + "<br><br>".join(blocks) + "</div>"

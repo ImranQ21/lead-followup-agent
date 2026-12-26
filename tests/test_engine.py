@@ -40,7 +40,7 @@ class FakeGmail:
     def thread(self, thread_id: str) -> list[dict]:
         return self.threads.get(thread_id, [])
 
-    def bounces_for(self, email: str) -> bool:
+    def bounces_for(self, email: str, since="") -> bool:
         return email in self.bounced
 
     def add_label(self, message_id: str, name: str) -> None:
@@ -139,6 +139,22 @@ class EngineTests(unittest.TestCase):
         result = self.engine.preview("t", now=NOW)
         self.assertEqual(len(result["drafts"]), 3)
         self.assertIn("blank@x.com", result["problems"][0])
+
+
+class StartDateTest(unittest.TestCase):
+    def test_start_date_holds_follow_ups(self):
+        with tempfile.TemporaryDirectory() as folder:
+            track = {"followup": "x", "start_date": "2027-01-05"}
+            engine = Engine(Store(Path(folder) / "s.json"), {"t": track})
+            engine.add_contact(
+                email="a@example.com",
+                track="t",
+                status="sent",
+                thread_id="1",
+                follow_up_on="2026-12-01",
+            )
+            self.assertEqual(engine.due("t", follow_up=True, today=date(2027, 1, 4)), [])
+            self.assertEqual(len(engine.due("t", follow_up=True, today=date(2027, 1, 5))), 1)
 
 
 if __name__ == "__main__":

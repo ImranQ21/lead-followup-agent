@@ -49,6 +49,16 @@ outreach preview startup --follow-up
 outreach status
 ```
 
+## Dashboard
+
+```
+python -m outreach.dashboard --home <private folder>
+```
+
+A local page to check replies, review follow-up drafts and send the ones you tick. It only
+listens on this computer. On Windows, add `--shortcut` once to get a Desktop icon.
+Add `"start_date": "YYYY-MM-DD"` to a track to hold its follow-ups until that day.
+
 ## MCP
 
 ```json

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outreach</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--line:#e3e6eb;--text:#15181d;--mute:#5a6370;--acc:#2456d6;--on:#fff;--soft:#eaf0fd;--ok:#146c43;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--line:#2b303a;--text:#eef0f4;--mute:#a3abb8;--acc:#8fb0ff;--on:#0c1530;--soft:#1f2940;--ok:#6fd6a0;--bad:#ff9a92}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:760px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;font-weight:600}h2{font-size:17px;font-weight:600;margin:28px 0 10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.mute{color:var(--mute);font-size:14px}
+button{font:inherit;cursor:pointer;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.big{font-size:19px;font-weight:600}
+#job{background:var(--soft);border-color:var(--acc)}#job.err{border-color:var(--bad);background:var(--card);color:var(--bad)}
+progress{width:100%;height:8px;margin-top:10px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+ul{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px}
+li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}li:last-child{border:0}
+li>span{min-width:0;overflow-wrap:anywhere}
+a{color:var(--acc);white-space:nowrap}
+summary{cursor:pointer;font-weight:600;margin:28px 0 10px;min-height:32px}
+input[type=search]{width:100%;font:inherit;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);margin-bottom:10px}
+.replied{color:var(--ok)}.bounced{color:var(--bad)}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;width:min(640px,94vw);max-height:90vh;margin:auto;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dh,.df{padding:16px 20px}.dh{border-bottom:1px solid var(--line)}.df{border-top:1px solid var(--line)}
+.list{max-height:52vh;overflow:auto;padding:0 20px}
+.d{border-bottom:1px solid var(--line);padding:14px 0}.d label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;overflow-wrap:anywhere}
+input[type=checkbox]{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--acc)}
+.d details{margin-left:32px}.d summary{margin:4px 0;font-weight:400;font-size:14px;color:var(--acc)}
+pre{white-space:pre-wrap;font:inherit;font-size:14px;color:var(--mute)}
+@media (max-width:520px){.stats{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><div><h1>Outreach</h1><div class="mute" id="when"></div></div><button id="refresh">Refresh from Gmail</button></header>
+<main>
+<div class="card" id="job" role="status" aria-live="polite" hidden></div>
+<section id="todo" aria-label="What to do now"></section>
+<div class="stats" id="stats"></div>
+<h2>Replies</h2><ul id="replies"></ul>
+<details><summary id="allsum">All contacts</summary>
+<input type="search" id="q" placeholder="Search by name or email" aria-label="Search contacts"><ul id="rows"></ul><p class="mute" id="more"></p></details>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><div class="big" id="dt"></div><div class="mute">Untick anyone to skip them. Nothing sends until you press Send.</div></div>
+<div class="list" id="drafts"></div>
+<div class="df row"><button id="cancel">Cancel</button><button class="primary" id="go">Send</button></div></dialog>
+<script>
+const TOKEN="__TOKEN__",$=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}):"";
+let S=null,batch=null,seen=null,note="",shown="";
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Token":TOKEN},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+const mail=p=>p.thread?`<a target="_blank" rel="noopener" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(S.account)}#all/${encodeURIComponent(p.thread)}">Open in Gmail</a>`:"";
+const who=p=>p.name?`<b>${esc(p.name)}</b><div class="mute">${esc(p.email)}</div>`:`<b>${esc(p.email)}</b>`;
+function render(){
+ const key=JSON.stringify([S.people,S.tracks,S.upcoming,S.left,S.account,$("q").value,S.job.running]);
+ if(key===shown)return;shown=key;
+ const P=S.people,count=s=>P.filter(p=>p.status===s).length;
+ $("when").textContent=fmt(S.today)+" · "+S.left+" sends left today";
+ const ready=Object.entries(S.tracks).filter(([,v])=>v.follow_ups_due);
+ let h=ready.map(([t,v])=>{const n=Math.min(v.follow_ups_due,S.left);return `<div class="card row"><div><div class="big">${v.follow_ups_due} ${esc(t)} follow-ups are ready</div><div class="mute">${S.left?`Review up to ${n} now`:"Daily limit reached. Come back tomorrow."}</div></div><button class="primary act" data-draft="${esc(t)}" ${S.left&&!S.job.running?"":"disabled"}>Review drafts</button></div>`}).join("");
+ if(!h)h=`<div class="card"><div class="big">Nothing to send today</div><div class="mute">Check back on the next date below.</div></div>`;
+ if(S.upcoming.length)h+=`<h2>Coming up</h2><ul>${S.upcoming.slice(0,4).map(u=>`<li><span>${u.count} ${esc(u.track)} follow-ups</span><b>${fmt(u.date)}</b></li>`).join("")}</ul>`;
+ $("todo").innerHTML=h;
+ $("stats").innerHTML=[["Contacted",P.filter(p=>p.status!=="new").length],["Replied",count("replied")],["Waiting",count("sent")],["Bounced",count("bounced")]].map(([l,v])=>`<div><b>${v}</b><span class="mute">${l}</span></div>`).join("");
+ const rep=P.filter(p=>p.status==="replied").sort((a,b)=>b.last.localeCompare(a.last));
+ $("replies").innerHTML=rep.map(p=>`<li><span>${who(p)}</span>${mail(p)}</li>`).join("")||`<li class="mute">No replies yet.</li>`;
+ const q=$("q").value.toLowerCase(),list=P.filter(p=>(p.email+" "+p.name+" "+p.subject).toLowerCase().includes(q)).sort((a,b)=>b.last.localeCompare(a.last));
+ const label={sent:"Waiting for reply",replied:"Replied",bounced:"Bounced",closed:"Stopped",opted_out:"Asked to stop",new:"Not emailed"};
+ $("allsum").textContent=`All contacts (${P.length})`;
+ $("rows").innerHTML=list.slice(0,50).map(p=>`<li><span>${who(p)}<div class="mute"><span class="${esc(p.status)}">${label[p.status]||esc(p.status)}</span> · ${esc(p.track)}${p.last?" · emailed "+fmt(p.last):""}</div></span>${p.stopped?mail(p):`<button class="act" data-close="${esc(p.email)}" aria-label="Never email ${esc(p.email)} again">Stop</button>`}</li>`).join("")||`<li class="mute">No match.</li>`;
+ $("more").textContent=list.length>50?`Showing 50 of ${list.length}. Search to find others.`:"";
+}
+function banner(){
+ const j=S.job,el=$("job");let h="",err=false;
+ if(j.running)h=`<b>${esc(j.text)}</b>`+(j.total?` ${j.done} of ${j.total}<progress max="${j.total}" value="${j.done}"></progress>`:`<progress></progress>`)+`<div class="mute">This can take a few minutes. You can leave this window open.</div>`;
+ else if(j.error){err=true;h="Something went wrong: "+esc(j.error)}
+ else h=esc(note);
+ el.hidden=!h;el.className="card"+(err?" err":"");if(el.innerHTML!==h)el.innerHTML=h;
+ $("refresh").disabled=j.running;
+}
+function finished(r){
+ if(!r)return;
+ if(r.kind==="refresh")note=`Up to date. ${r.replied.length} new replies, ${r.bounced.length} bounced, ${r.added} new contacts.`;
+ if(r.kind==="send")note=`Sent ${r.sent.length}. Skipped ${r.skipped.length}.`+(r.failed.length?" Problems: "+r.failed.join("; "):"");
+ if(r.kind==="preview"){note=r.problems.join("; ");showDrafts(r)}
+}
+function showDrafts(r){
+ batch=r.batch_id;$("dt").textContent=`${r.drafts.length} ${r.track} follow-ups`;
+ const by=Object.fromEntries(S.people.map(p=>[p.email,p]));
+ $("drafts").innerHTML=r.drafts.map((d,i)=>`<div class="d"><label><input type="checkbox" checked value="${esc(d.email)}"><span><b>${esc(d.email)}</b><div class="mute">${esc(d.subject)} · first emailed ${fmt(by[d.email]?.last)}</div></span></label><details ${i?"":"open"}><summary>Show message</summary><pre>${esc(d.body)}</pre></details></div>`).join("")||`<p class="mute" style="padding:16px 0">No one is due.</p>`;
+ count();$("dlg").showModal();
+}
+const boxes=()=>[...$("drafts").querySelectorAll("input")];
+function count(){const c=boxes().filter(b=>b.checked).length;$("go").textContent=`Send ${c}`;$("go").disabled=!c}
+async function load(){
+ S=await api("/api/state");
+ if(seen===null)seen=S.job.running?S.job.id-1:S.job.id;
+ render();
+ if(!S.job.running&&S.job.id>seen){seen=S.job.id;finished(S.job.result)}
+ banner();
+}
+async function act(path,body){note="";try{await api(path,body);await load()}catch(e){alert(e.message)}}
+$("refresh").onclick=()=>act("/api/refresh",{});
+$("q").oninput=()=>render();
+document.addEventListener("click",e=>{const d=e.target.dataset;
+ if(d.draft)act("/api/preview",{track:d.draft});
+ if(d.close&&confirm("Never email "+d.close+" again?"))act("/api/close",{email:d.close})});
+$("drafts").onchange=count;
+$("cancel").onclick=()=>$("dlg").close();
+$("go").onclick=()=>{const emails=boxes().filter(b=>b.checked).map(b=>b.value);if(!confirm(`Send ${emails.length} emails from your Gmail now?`))return;$("dlg").close();act("/api/send",{batch_id:batch,emails})};
+load().catch(e=>alert(e.message));
+setInterval(()=>load().catch(()=>{$("job").hidden=false;$("job").className="card err";$("job").textContent="The dashboard stopped. Close this window and open Outreach again."}),2000);
+</script></body></html>

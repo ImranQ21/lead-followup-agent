@@ -55,6 +55,9 @@ class Engine:
     def due(self, track: str, *, follow_up: bool, today: date) -> list[Contact]:
         """Contacts eligible for a first email or a follow-up."""
         limit = self.track(track).get("max_followups", 1)
+        # Optional "start_date" in a track holds its follow-ups until that day.
+        if follow_up and today.isoformat() < self.track(track).get("start_date", ""):
+            return []
         out = []
         for c in self.store.contacts.values():
             if c.track != track or c.status in STOPPED:
@@ -123,7 +126,7 @@ class Engine:
         for c in self.store.contacts.values():
             if c.status != "sent" or not c.thread_id:
                 continue
-            if gmail.bounces_for(c.email):
+            if gmail.bounces_for(c.email, self._emailed_since(c)):
                 c.status = "bounced"
             elif any(_is_reply(h, gmail.address) for h in gmail.thread(c.thread_id)):
                 c.status = "replied"
@@ -132,6 +135,14 @@ class Engine:
             changed[c.status].append(c.email)
         self.store.save()
         return changed
+
+    def _emailed_since(self, c: Contact) -> str:
+        """The day before we last emailed them, so old bounce notices are ignored."""
+        last = c.last_sent
+        if not last and c.follow_up_on:
+            days = self.tracks.get(c.track, {}).get("followup_days", 7)
+            last = (date.fromisoformat(c.follow_up_on) - timedelta(days=days)).isoformat()
+        return (date.fromisoformat(last) - timedelta(days=1)).isoformat() if last else ""
 
     def send(self, batch_id: str, gmail: Any, today: date | None = None) -> dict[str, Any]:
         """Send exactly the approved drafts, within the daily cap."""
@@ -194,7 +205,10 @@ class Engine:
     def import_label(self, gmail: Any, track: str, label: str, segment: str = "") -> int:
         """Record people you already emailed, so they are never emailed twice."""
         config, added = self.track(track), 0
+        known = {c.thread_id for c in self.store.contacts.values()}
         for thread_id in gmail.threads_with_label(label):
+            if thread_id in known:
+                continue
             messages = gmail.thread(thread_id)
             mine = [h for h in messages if address_of(h.get("from", "")) == gmail.address]
             if not mine:
