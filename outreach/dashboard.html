@@ -6,7 +6,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;min-height:100vh;padding:28px clamp(18px,3vw,48px) 48px}
-body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 40% at 25% 20%,rgba(72,120,255,.28),transparent 70%),radial-gradient(35% 35% at 80% 15%,rgba(150,100,255,.22),transparent 70%),radial-gradient(45% 40% at 65% 90%,rgba(40,200,180,.13),transparent 70%);animation:drift 22s ease-in-out infinite alternate}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 40% at 25% 20%,rgba(72,120,255,.28),transparent 70%),radial-gradient(35% 35% at 80% 15%,rgba(150,100,255,.22),transparent 70%),radial-gradient(45% 40% at 65% 90%,rgba(40,200,180,.13),transparent 70%);}
 @keyframes drift{to{transform:translate3d(4%,3%,0) scale(1.08)}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 .wrap{max-width:1360px;margin:0 auto}
@@ -22,17 +22,17 @@ button:hover:not(:disabled){background:rgba(255,255,255,.1);transform:translateY
 button.primary{background:linear-gradient(135deg,#3b74f0,#7a5cff);border:0;color:#fff;font-weight:600;box-shadow:0 8px 24px rgba(90,100,255,.4)}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.card,.panel,.stats>div{background:var(--card);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px)}
-.card{padding:26px;margin-bottom:16px}.panel{padding:22px;margin-bottom:16px}
+.card,.panel,.stats>div{background:var(--card);border:1px solid var(--line);border-radius:18px;}
+.card{padding:18px 24px;margin-bottom:16px}.panel{padding:22px;margin-bottom:16px}
 .hero{background:linear-gradient(135deg,rgba(59,116,240,.22),rgba(122,92,255,.14));border-color:rgba(130,160,255,.35)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .big{font-size:22px;font-weight:650;letter-spacing:-.01em}
 #job{border-color:var(--acc)}#job.err{border-color:var(--bad);color:var(--bad)}
 progress{width:100%;height:8px;margin-top:12px;accent-color:var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
-.stats>div{padding:20px 22px;position:relative;overflow:hidden}
+.stats>div{padding:12px 22px;position:relative;overflow:hidden}
 .stats>div::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
-.stats b{display:block;font-size:40px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--c)}
+.stats b{display:block;font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--c)}
 .mix{display:flex;height:10px;border-radius:9px;overflow:hidden;background:var(--line);margin-bottom:16px}
 .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
 ul{list-style:none}
@@ -57,19 +57,35 @@ input[type=checkbox]{width:20px;height:20px;margin-top:3px;flex:none;accent-colo
 .d details{margin-left:32px}.d summary{margin:4px 0;font-weight:400;font-size:14px;color:var(--acc)}
 pre{white-space:pre-wrap;font:inherit;font-size:14px;color:var(--mute)}
 @media (max-width:900px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}#replies{max-height:none}}
+.tabs{display:flex;gap:10px;margin-bottom:16px}
+.tabs button{text-transform:capitalize;font-weight:600;min-width:170px}
+[aria-selected=true],[aria-pressed=true]{background:linear-gradient(135deg,#3b74f0,#7a5cff)!important;border-color:transparent;color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chips button{min-height:36px;padding:4px 14px;font-size:14px}
+.pick{flex:1;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:0;min-width:0;overflow-wrap:anywhere}
+.pick:hover:not(:disabled){background:none;transform:none}
+li.sel{background:rgba(110,168,255,.16)}
+#rows{max-height:calc(100vh - 290px);min-height:260px;overflow:auto}
+#detail{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:16px 0}.facts dt{color:var(--mute)}.facts dd{overflow-wrap:anywhere}
+.msg{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;background:rgba(255,255,255,.03)}
+.msg.mine{border-color:rgba(110,168,255,.4);background:rgba(59,116,240,.1)}
+.msg pre{color:var(--text);margin-top:8px;overflow-wrap:anywhere}
+.grid{grid-template-columns:1fr 1.25fr!important}
+@media (max-width:900px){.grid{grid-template-columns:1fr!important}#detail{position:static;max-height:none}#rows{max-height:420px}}
 @media (prefers-reduced-motion:reduce){*,body::before{animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
 <header><div class="brand"><div class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M2 12 22 3l-5 18-5-6z"/></svg></div><div><h1>Outreach</h1><div class="mute" id="when"></div></div></div><button id="refresh">Refresh from Gmail</button></header>
 <main>
 <div class="card" id="job" role="status" aria-live="polite" hidden></div>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Track"></nav>
 <div class="stats" id="stats"></div>
 <div class="mix" id="mix" role="img"></div>
-<div class="grid"><div>
 <section id="todo" aria-label="What to do now"></section>
-<details class="panel"><summary id="allsum">All contacts</summary>
-<input type="search" id="q" placeholder="Search by name or email" aria-label="Search contacts"><ul id="rows"></ul><p class="mute" id="more"></p></details>
-</div>
-<section class="panel"><h2>Replies</h2><ul id="replies"></ul></section>
+<div class="grid">
+<section class="panel"><h2 id="allsum">Contacts</h2>
+<div class="chips" id="chips"></div>
+<input type="search" id="q" placeholder="Search by name, company or email" aria-label="Search contacts"><ul id="rows"></ul><p class="mute" id="more"></p></section>
+<section class="panel" id="detail" aria-live="polite"></section>
 </div>
 </main></div>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div class="big" id="dt"></div><div class="mute">Untick anyone to skip them. Nothing sends until you press Send.</div></div>
@@ -83,27 +99,50 @@ let S=null,batch=null,seen=null,note="",shown="";
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Token":TOKEN},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 const mail=p=>p.thread?`<a target="_blank" rel="noopener" href="https://mail.google.com/mail/?authuser=${encodeURIComponent(S.account)}#all/${encodeURIComponent(p.thread)}">Open in Gmail</a>`:"";
 const who=p=>p.name?`<b>${esc(p.name)}</b><div class="mute">${esc(p.email)}</div>`:`<b>${esc(p.email)}</b>`;
+let track="internship",filter="all",picked=null;
+const cache={},label={sent:"Waiting for reply",replied:"Replied",bounced:"Bounced",closed:"Stopped",opted_out:"Asked to stop",new:"Not emailed"};
+const PUBLIC=["gmail","yahoo","outlook","hotmail","aol","icloud","att","sbcglobal","comcast"];
+const company=p=>{if(p.company)return p.company;const m=(p.subject||"").match(/\|\s*(.+?)\s+Summer 2027/i);if(m)return m[1];const h=p.email.split("@")[1].split("."),n=h[h.length-2]||h[0];return PUBLIC.includes(n)?"":n[0].toUpperCase()+n.slice(1)};
+const about=p=>p.about||[p.segment&&`Startup research contact, ${p.segment.replace(/-/g," ")}`,p.subject&&`You wrote: ${p.subject.replace(/^(re:\s*)+/i,"")}`].filter(Boolean).join(". ");
+const title=p=>p.name||company(p)||p.email;
+const avatar=p=>`<span class="av" aria-hidden="true">${esc(title(p)[0].toUpperCase())}</span>`;
 function render(){
- const key=JSON.stringify([S.people,S.tracks,S.upcoming,S.left,S.account,$("q").value,S.job.running]);
+ const key=JSON.stringify([S.people,S.tracks,S.upcoming,S.left,S.account,$("q").value,S.job.running,track,filter,picked]);
  if(key===shown)return;shown=key;
- const P=S.people,count=s=>P.filter(p=>p.status===s).length;
+ const names=Object.keys(S.tracks);if(!names.includes(track))track=names[0];
+ const P=S.people.filter(p=>p.track===track),count=s=>P.filter(p=>p.status===s).length;
  $("when").textContent=fmt(S.today)+" · "+S.left+" sends left today";
- const ready=Object.entries(S.tracks).filter(([,v])=>v.follow_ups_due);
- let h=ready.map(([t,v])=>{const n=Math.min(v.follow_ups_due,S.left);return `<div class="card hero row"><div><div class="big">${v.follow_ups_due} ${esc(t)} follow-ups are ready</div><div class="mute">${S.left?`Review up to ${n} now`:"Daily limit reached. Come back tomorrow."}</div></div><button class="primary act" data-draft="${esc(t)}" ${S.left&&!S.job.running?"":"disabled"}>Review drafts</button></div>`}).join("");
- if(!h)h=`<div class="card hero"><div class="big">Nothing to send today</div><div class="mute">Check back on the next date below.</div></div>`;
- if(S.upcoming.length){const up=S.upcoming.slice(0,5),max=Math.max(...up.map(u=>u.count));h+=`<div class="panel"><h2>Coming up</h2><ul>${up.map(u=>`<li><span style="flex:1">${u.count} ${esc(u.track)} follow-ups<div class="bar" style="width:${Math.max(4,100*u.count/max)}%"></div></span><b>${fmt(u.date)}</b></li>`).join("")}</ul></div>`}
- $("todo").innerHTML=h;
+ $("tabs").innerHTML=names.map(t=>`<button role="tab" data-tab="${esc(t)}" aria-selected="${t===track}">${esc(t)} (${S.people.filter(p=>p.track===t).length})</button>`).join("");
  const sts=[["Contacted",P.filter(p=>p.status!=="new").length,"var(--acc)"],["Replied",count("replied"),"var(--ok)"],["Waiting",count("sent"),"var(--warn)"],["Bounced",count("bounced"),"var(--bad)"]];
  $("stats").innerHTML=sts.map(([l,v,c])=>`<div style="--c:${c}"><b>${v}</b><span class="mute">${l}</span></div>`).join("");
  $("mix").innerHTML=sts.slice(1).map(([l,v,c])=>`<span style="flex:${v} 0 0;background:${c}" title="${l}: ${v}"></span>`).join("");
  $("mix").setAttribute("aria-label",sts.slice(1).map(([l,v])=>`${v} ${l.toLowerCase()}`).join(", "));
- const rep=P.filter(p=>p.status==="replied").sort((a,b)=>b.last.localeCompare(a.last));
- $("replies").innerHTML=rep.map(p=>`<li><span class="who"><span class="av" aria-hidden="true">${esc((p.name||p.email)[0].toUpperCase())}</span><span style="min-width:0;overflow-wrap:anywhere">${who(p)}</span></span>${mail(p)}</li>`).join("")||`<li class="mute">No replies yet.</li>`;
- const q=$("q").value.toLowerCase(),list=P.filter(p=>(p.email+" "+p.name+" "+p.subject).toLowerCase().includes(q)).sort((a,b)=>b.last.localeCompare(a.last));
- const label={sent:"Waiting for reply",replied:"Replied",bounced:"Bounced",closed:"Stopped",opted_out:"Asked to stop",new:"Not emailed"};
- $("allsum").textContent=`All contacts (${P.length})`;
- $("rows").innerHTML=list.slice(0,50).map(p=>`<li><span>${who(p)}<div class="mute"><span class="${esc(p.status)}">${label[p.status]||esc(p.status)}</span> · ${esc(p.track)}${p.last?" · emailed "+fmt(p.last):""}</div></span>${p.stopped?mail(p):`<button class="act" data-close="${esc(p.email)}" aria-label="Never email ${esc(p.email)} again">Stop</button>`}</li>`).join("")||`<li class="mute">No match.</li>`;
- $("more").textContent=list.length>50?`Showing 50 of ${list.length}. Search to find others.`:"";
+ const due=(S.tracks[track]||{}).follow_ups_due||0,next=S.upcoming.find(u=>u.track===track);
+ $("todo").innerHTML=due?`<div class="card hero row"><div><div class="big">${due} follow-ups are ready</div><div class="mute">${S.left?`Review up to ${Math.min(due,S.left)} now`:"Daily limit reached. Come back tomorrow."}</div></div><button class="primary act" data-draft="${esc(track)}" ${S.left&&!S.job.running?"":"disabled"}>Review drafts</button></div>`
+  :`<div class="card hero"><div class="big">Nothing to send today</div><div class="mute">${next?`Next: ${next.count} follow-ups on ${fmt(next.date)}`:"No follow-ups scheduled."}</div></div>`;
+ $("chips").innerHTML=[["all","All",P.length],["replied","Replied",count("replied")],["sent","Waiting",count("sent")],["bounced","Bounced",count("bounced")]].map(([k,l,n])=>`<button data-filter="${k}" aria-pressed="${k===filter}">${l} ${n}</button>`).join("");
+ const q=$("q").value.toLowerCase(),list=P.filter(p=>(filter==="all"||p.status===filter)&&[p.email,p.name,company(p),p.subject].join(" ").toLowerCase().includes(q))
+  .sort((a,b)=>(b.status==="replied")-(a.status==="replied")||b.last.localeCompare(a.last));
+ $("allsum").textContent=`Contacts (${list.length})`;
+ $("rows").innerHTML=list.map(p=>`<li class="${p.email===picked?"sel":""}"><button class="pick" data-pick="${esc(p.email)}">${avatar(p)}<span><b>${esc(title(p))}</b><div class="mute">${esc(p.email)}</div></span></button><span class="mute ${esc(p.status)}">${label[p.status]||esc(p.status)}</span></li>`).join("")||`<li class="mute">No match.</li>`;
+ detail();
+}
+function detail(){
+ const p=S.people.find(x=>x.email===picked&&x.track===track),el=$("detail");
+ if(!p){el.innerHTML=`<div class="big">Pick a contact</div><p class="mute">Their company, description and your emails with them show here.</p>`;return}
+ const h=cache[p.email];
+ const trail=!h?`<p class="mute">Loading emails from Gmail…</p>`:h.error?`<p class="bounced">${esc(h.error)}</p>`:h.length?h.map(m=>`<div class="msg ${m.mine?"mine":""}"><div class="row"><b>${m.mine?"You":esc(m.from.replace(/<.*>/,"").replace(/"/g,"").trim()||p.email)}</b><span class="mute">${new Date(m.time).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div><div class="mute">${esc(m.subject)}</div><pre>${esc(m.body)}</pre></div>`).join(""):`<p class="mute">No emails found.</p>`;
+ el.innerHTML=`<div class="who">${avatar(p)}<div><div class="big">${esc(title(p))}</div><div class="mute">${esc(p.email)}</div></div></div>
+ <dl class="facts"><dt>Company</dt><dd>${esc(company(p)||"Unknown")}</dd><dt>Description</dt><dd>${esc(about(p)||"None saved")}</dd><dt>Status</dt><dd class="${esc(p.status)}">${label[p.status]||esc(p.status)}</dd>${p.due?`<dt>Follow-up</dt><dd>${fmt(p.due)}</dd>`:""}</dl>
+ <div class="row">${mail(p)}${p.stopped?"":`<button class="act" data-close="${esc(p.email)}">Never email again</button>`}</div>
+ <h2 style="margin-top:20px">Emails</h2>${trail}`;
+}
+async function open_(email){
+ picked=email;render();$("detail").scrollTop=0;
+ if(cache[email]&&!cache[email].error)return;
+ delete cache[email];detail();
+ try{cache[email]=(await api("/api/contact",{email})).messages}catch(e){cache[email]={error:e.message}}
+ if(picked===email)detail();
 }
 function banner(){
  const j=S.job,el=$("job");let h="",err=false;
@@ -115,6 +154,7 @@ function banner(){
 }
 function finished(r){
  if(!r)return;
+ for(const k in cache)delete cache[k];shown="";
  if(r.kind==="refresh")note=`Up to date. ${r.replied.length} new replies, ${r.bounced.length} bounced, ${r.added} new contacts.`;
  if(r.kind==="send")note=`Sent ${r.sent.length}. Skipped ${r.skipped.length}.`+(r.failed.length?" Problems: "+r.failed.join("; "):"");
  if(r.kind==="preview"){note=r.problems.join("; ");showDrafts(r)}
@@ -137,7 +177,10 @@ async function load(){
 async function act(path,body){note="";try{await api(path,body);await load()}catch(e){alert(e.message)}}
 $("refresh").onclick=()=>act("/api/refresh",{});
 $("q").oninput=()=>render();
-document.addEventListener("click",e=>{const d=e.target.dataset;
+document.addEventListener("click",e=>{const d=(e.target.closest("button")||e.target).dataset;
+ if(d.tab){track=d.tab;picked=null;filter="all";render()}
+ if(d.filter){filter=d.filter;render()}
+ if(d.pick)open_(d.pick);
  if(d.draft)act("/api/preview",{track:d.draft});
  if(d.close&&confirm("Never email "+d.close+" again?"))act("/api/close",{email:d.close})});
 $("drafts").onchange=count;

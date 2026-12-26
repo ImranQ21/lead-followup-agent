@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import html
 import mimetypes
+import re
 from email.message import EmailMessage
 from email.utils import getaddresses, parseaddr
 from pathlib import Path
@@ -89,6 +90,48 @@ class Gmail:
             query += f" after:{since.replace('-', '/')}"
         return bool(self.api.messages().list(userId="me", q=query).execute().get("messages"))
 
+    def incoming_threads(self, since: str = "") -> set[str]:
+        """Ids of threads holding mail that someone else sent since that date."""
+        query = "-from:me" + (f" after:{since.replace('-', '/')}" if since else "")
+        page, found = None, set()
+        while True:
+            data = (
+                self.api.messages()
+                .list(userId="me", q=query, pageToken=page, maxResults=500, includeSpamTrash=True)
+                .execute()
+            )
+            found.update(m["threadId"] for m in data.get("messages", []))
+            page = data.get("nextPageToken")
+            if not page:
+                return found
+
+    def bounce_mentions(self, emails: list[str], since: str = "") -> bool:
+        """True if any delivery failure mentions any of these addresses."""
+        quoted = " ".join(f'"{e}"' for e in emails)
+        query = f"from:(mailer-daemon OR postmaster) {{{quoted}}}"
+        if since:
+            query += f" after:{since.replace('-', '/')}"
+        return bool(self.api.messages().list(userId="me", q=query).execute().get("messages"))
+
+    def history(self, email: str, limit: int = 30) -> list[dict[str, Any]]:
+        """Every email to or from an address, oldest first, without quoted replies."""
+        query = f"from:{email} OR to:{email} OR cc:{email}"
+        found = self.api.messages().list(userId="me", q=query, maxResults=limit).execute()
+        out = []
+        for item in found.get("messages", []):
+            data = self.api.messages().get(userId="me", id=item["id"], format="full").execute()
+            headers = _headers(data)
+            out.append(
+                {
+                    "time": int(data.get("internalDate", 0)),
+                    "mine": address_of(headers.get("from", "")) == self.address,
+                    "from": headers.get("from", ""),
+                    "subject": headers.get("subject", ""),
+                    "body": unquoted(_text_of(data.get("payload", {})) or data.get("snippet", "")),
+                }
+            )
+        return sorted(out, key=lambda m: m["time"])
+
     def find_label(self, name: str) -> str:
         """Label id for a name, or an empty string."""
         for label in self.api.labels().list(userId="me").execute()["labels"]:
@@ -128,6 +171,34 @@ class Gmail:
 
 def _headers(message: dict[str, Any]) -> dict[str, str]:
     return {h["name"].lower(): h["value"] for h in message.get("payload", {}).get("headers", [])}
+
+
+def _text_of(part: dict[str, Any]) -> str:
+    """The first plain-text body in a message, falling back to stripped HTML."""
+    for wanted in ("text/plain", "text/html"):
+        stack = [part]
+        while stack:
+            node = stack.pop(0)
+            data = node.get("body", {}).get("data", "")
+            if node.get("mimeType") == wanted and data:
+                raw = base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
+                text = raw.decode("utf-8", errors="replace")
+                if wanted == "text/html":
+                    text = re.sub(r"(?is)<(style|script).*?</\1>", "", text)
+                    text = re.sub(r"(?i)<br[^>]*>|</(p|div|tr)>", "\n", text)
+                    text = html.unescape(re.sub(r"<[^>]+>", "", text))
+                return text
+            stack += node.get("parts", [])
+    return ""
+
+
+def unquoted(text: str) -> str:
+    """Drop the quoted earlier messages under a reply."""
+    text = text.replace("\r\n", "\n")
+    cut = re.search(r"(?m)^(>|On .{0,200}(\n.{0,100})?wrote:|-+ ?Original Message|From: )", text)
+    if cut and cut.start():
+        text = text[: cut.start()]
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 def address_of(value: str) -> str:

@@ -111,6 +111,9 @@ def snapshot(engine: Engine) -> dict[str, Any]:
             {
                 "email": c.email,
                 "name": c.name,
+                "company": c.company,
+                "about": c.notes,
+                "segment": c.segment,
                 "track": c.track,
                 "status": c.status,
                 "subject": c.subject,
@@ -131,17 +134,18 @@ def snapshot(engine: Engine) -> dict[str, Any]:
     }
 
 
-def watch_progress(engine: Engine, gmail: Gmail) -> None:
-    """Show how far a reply check has got."""
-    total = sum(1 for c in engine.store.contacts.values() if c.status == "sent" and c.thread_id)
-    check, done = gmail.bounces_for, [0]
+READER: list[Gmail] = []
+READ_LOCK = threading.Lock()
 
-    def counted(*args: Any, **kwargs: Any) -> Any:
-        done[0] += 1
-        JOB.update(text="Checking for replies", done=min(done[0], total), total=total)
-        return check(*args, **kwargs)
 
-    gmail.bounces_for = counted
+def history(email: str) -> dict[str, Any]:
+    """The email trail with one contact, read from Gmail when asked."""
+    if email not in app.engine().store.contacts:
+        raise ValueError("Unknown contact")
+    with READ_LOCK:
+        if not READER:
+            READER.append(connect())
+        return {"messages": READER[0].history(email)}
 
 
 def import_labels(engine: Engine, gmail: Gmail) -> int:
@@ -163,7 +167,7 @@ def import_labels(engine: Engine, gmail: Gmail) -> int:
 def do_refresh() -> dict[str, Any]:
     engine, gmail = app.engine(), connect()
     added = import_labels(engine, gmail)
-    watch_progress(engine, gmail)
+    JOB["text"] = "Checking for replies"
     changed = engine.sync(gmail)
     return {"kind": "refresh", "added": added, **changed}
 
@@ -172,7 +176,6 @@ def do_preview(track: str) -> dict[str, Any]:
     engine = app.engine()
     JOB["text"] = "Checking for replies first"
     gmail = connect()
-    watch_progress(engine, gmail)
     engine.sync(gmail)
     JOB["text"] = "Writing drafts"
     result = engine.preview(track, follow_up=True, writer=None)
@@ -188,7 +191,6 @@ def do_send(batch_id: str, emails: list[str]) -> dict[str, Any]:
         raise ValueError("Nothing selected")
     engine.approve(batch_id)
     gmail, before = connect(), len(engine.store.log)
-    watch_progress(engine, gmail)
     real = gmail.send
 
     def counted(*args: Any, **kwargs: Any) -> Any:
@@ -244,6 +246,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             size = int(self.headers.get("Content-Length", "0"))
             data = json.loads(self.rfile.read(size) or b"{}")
+            if self.path == "/api/contact":
+                self._reply(200, history(str(data["email"])))
+                return
             if self.path == "/api/refresh":
                 ok = start("Connecting to Gmail", do_refresh)
             elif self.path == "/api/preview":

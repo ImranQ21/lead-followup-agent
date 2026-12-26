@@ -159,3 +159,38 @@ class StartDateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FastSyncTest(unittest.TestCase):
+    def test_only_suspect_threads_are_opened(self):
+        opened = []
+
+        class Quick:
+            address = "me@example.com"
+
+            def incoming_threads(self, since):
+                return {"2"}
+
+            def bounce_mentions(self, emails, since):
+                return False
+
+            def bounces_for(self, email, since=""):
+                raise AssertionError("no bounce was mentioned")
+
+            def thread(self, thread_id):
+                opened.append(thread_id)
+                return [{"from": "them@example.com"}]
+
+        with tempfile.TemporaryDirectory() as folder:
+            engine = Engine(Store(Path(folder) / "s.json"), {"t": {"followup": "x"}})
+            for n in "12":
+                engine.add_contact(
+                    email=f"p{n}@example.com",
+                    track="t",
+                    status="sent",
+                    thread_id=n,
+                    follow_up_on="2026-12-20",
+                )
+            changed = engine.sync(Quick())
+        self.assertEqual(opened, ["2"])
+        self.assertEqual(changed["replied"], ["p2@example.com"])

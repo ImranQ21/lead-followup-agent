@@ -123,12 +123,25 @@ class Engine:
     def sync(self, gmail: Any, today: date | None = None) -> dict[str, list[str]]:
         """Stop contacting anyone who replied or whose email bounced."""
         changed: dict[str, list[str]] = {"replied": [], "bounced": []}
-        for c in self.store.contacts.values():
-            if c.status != "sent" or not c.thread_id:
-                continue
-            if gmail.bounces_for(c.email, self._emailed_since(c)):
+        waiting = [c for c in self.store.contacts.values() if c.status == "sent" and c.thread_id]
+        # One search for all incoming mail and a few grouped bounce searches, so only
+        # the threads and addresses that could have changed are looked at one by one.
+        since = min((self._emailed_since(c) for c in waiting), default="")
+        incoming = gmail.incoming_threads(since) if hasattr(gmail, "incoming_threads") else None
+        suspects = None
+        if hasattr(gmail, "bounce_mentions"):
+            suspects = set()
+            for i in range(0, len(waiting), 20):
+                group = [c.email for c in waiting[i : i + 20]]
+                if gmail.bounce_mentions(group, since):
+                    suspects.update(group)
+        for c in waiting:
+            could_bounce = suspects is None or c.email in suspects
+            if could_bounce and gmail.bounces_for(c.email, self._emailed_since(c)):
                 c.status = "bounced"
-            elif any(_is_reply(h, gmail.address) for h in gmail.thread(c.thread_id)):
+            elif (incoming is None or c.thread_id in incoming) and any(
+                _is_reply(h, gmail.address) for h in gmail.thread(c.thread_id)
+            ):
                 c.status = "replied"
             else:
                 continue
