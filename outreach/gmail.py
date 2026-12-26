@@ -34,7 +34,8 @@ class Gmail:
                     port=0
                 )
             token.write_text(creds.to_json(), encoding="utf-8")
-        self.api = build("gmail", "v1", credentials=creds, cache_discovery=False).users()
+        self.service = build("gmail", "v1", credentials=creds, cache_discovery=False)
+        self.api = self.service.users()
         self.address = self.api.getProfile(userId="me").execute()["emailAddress"].lower()
 
     def send(
@@ -105,21 +106,25 @@ class Gmail:
             if not page:
                 return found
 
-    def bounce_mentions(self, emails: list[str], since: str = "") -> bool:
-        """True if any delivery failure mentions any of these addresses."""
-        quoted = " ".join(f'"{e}"' for e in emails)
-        query = f"from:(mailer-daemon OR postmaster) {{{quoted}}}"
-        if since:
-            query += f" after:{since.replace('-', '/')}"
-        return bool(self.api.messages().list(userId="me", q=query).execute().get("messages"))
+    def bounce_mentions(self, groups: list[list[str]], since: str = "") -> list[bool]:
+        """For each group of addresses, whether any delivery failure mentions one."""
+
+        def find(emails: list[str]) -> Any:
+            quoted = " ".join(f'"{e}"' for e in emails)
+            query = f"from:(mailer-daemon OR postmaster) {{{quoted}}}"
+            if since:
+                query += f" after:{since.replace('-', '/')}"
+            return lambda: self.api.messages().list(userId="me", q=query)
+
+        got = self._grouped({str(n): find(group) for n, group in enumerate(groups)})
+        return [bool(got[str(n)].get("messages")) for n in range(len(groups))]
 
     def history(self, email: str, limit: int = 30) -> list[dict[str, Any]]:
         """Every email to or from an address, oldest first, without quoted replies."""
         query = f"from:{email} OR to:{email} OR cc:{email}"
         found = self.api.messages().list(userId="me", q=query, maxResults=limit).execute()
         out = []
-        for item in found.get("messages", []):
-            data = self.api.messages().get(userId="me", id=item["id"], format="full").execute()
+        for data in self._full_messages([m["id"] for m in found.get("messages", [])]):
             headers = _headers(data)
             out.append(
                 {
@@ -131,6 +136,44 @@ class Gmail:
                 }
             )
         return sorted(out, key=lambda m: m["time"])
+
+    def _grouped(self, requests: dict[str, Any]) -> dict[str, Any]:
+        """Send many read requests together instead of one round trip each."""
+        got: dict[str, Any] = {}
+
+        def keep(key: str, response: Any, error: Exception | None) -> None:
+            if error is None:
+                got[key] = response
+
+        keys = list(requests)
+        for i in range(0, len(keys), 20):  # small groups stay under Gmail's rate limit
+            batch = self.service.new_batch_http_request(callback=keep)
+            for key in keys[i : i + 20]:
+                batch.add(requests[key](), request_id=key)
+            batch.execute()
+        # Anything Gmail turned away in a group is asked for again on its own.
+        for key in keys:
+            if key not in got:
+                got[key] = requests[key]().execute()
+        return got
+
+    def _full_messages(self, ids: list[str]) -> list[dict[str, Any]]:
+        """The complete messages for these ids, in the same order."""
+
+        def get(message_id: str) -> Any:
+            return lambda: self.api.messages().get(userId="me", id=message_id, format="full")
+
+        got = self._grouped({i: get(i) for i in ids})
+        return [got[i] for i in ids]
+
+    def read_threads(self, thread_ids: list[str]) -> dict[str, list[dict[str, str]]]:
+        """Headers of several threads at once, keyed by thread id."""
+
+        def get(thread_id: str) -> Any:
+            return lambda: self.api.threads().get(userId="me", id=thread_id, format="metadata")
+
+        got = self._grouped({i: get(i) for i in thread_ids})
+        return {i: [_headers(m) for m in data.get("messages", [])] for i, data in got.items()}
 
     def find_label(self, name: str) -> str:
         """Label id for a name, or an empty string."""

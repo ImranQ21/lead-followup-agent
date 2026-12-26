@@ -42,7 +42,7 @@ def check_contacted(email: str) -> dict[str, Any]:
 
 
 @server.tool()
-def preview_batch(track: str, follow_up: bool = False, limit: int = 15) -> dict[str, Any]:
+def preview_batch(track: str, follow_up: bool = False, limit: int | None = None) -> dict[str, Any]:
     """Draft a batch. Returns the first draft in full and every recipient. Sends nothing."""
     result = app.engine().preview(track, follow_up=follow_up, limit=limit, writer=app.writer())
     drafts = result["drafts"]

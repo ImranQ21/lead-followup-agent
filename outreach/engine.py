@@ -12,9 +12,6 @@ from outreach.compose import Writer, compose
 from outreach.gmail import address_of, recipients_of
 from outreach.store import STOPPED, Contact, Store
 
-DEFAULT_DAILY_CAP = 15
-HARD_DAILY_CAP = 25
-
 
 class Engine:
     """Outreach operations shared by the CLI and the MCP server."""
@@ -24,12 +21,10 @@ class Engine:
         store: Store,
         tracks: dict[str, dict[str, Any]],
         *,
-        daily_cap: int = DEFAULT_DAILY_CAP,
         delay: float = 20.0,
     ) -> None:
         self.store = store
         self.tracks = tracks
-        self.daily_cap = max(0, min(daily_cap, HARD_DAILY_CAP))
         self.delay = delay
 
     def track(self, name: str) -> dict[str, Any]:
@@ -87,10 +82,9 @@ class Engine:
         """Draft a batch and store it unapproved. Nothing is sent."""
         now = now or datetime.now()
         config = self.track(track)
-        size = min(limit or self.daily_cap, self.daily_cap)
         drafts, problems = [], []
         for c in self.due(track, follow_up=follow_up, today=now.date()):
-            if len(drafts) >= size:
+            if limit and len(drafts) >= limit:
                 break
             try:
                 draft = compose(c, config, follow_up=follow_up, now=now, writer=writer)
@@ -131,16 +125,20 @@ class Engine:
         suspects = None
         if hasattr(gmail, "bounce_mentions"):
             suspects = set()
-            for i in range(0, len(waiting), 20):
-                group = [c.email for c in waiting[i : i + 20]]
-                if gmail.bounce_mentions(group, since):
+            emails = [c.email for c in waiting]
+            groups = [emails[i : i + 20] for i in range(0, len(emails), 20)]
+            for group, mentioned in zip(groups, gmail.bounce_mentions(groups, since), strict=True):
+                if mentioned:
                     suspects.update(group)
+        threads = _read_threads(
+            gmail, [c.thread_id for c in waiting if incoming is None or c.thread_id in incoming]
+        )
         for c in waiting:
             could_bounce = suspects is None or c.email in suspects
             if could_bounce and gmail.bounces_for(c.email, self._emailed_since(c)):
                 c.status = "bounced"
             elif (incoming is None or c.thread_id in incoming) and any(
-                _is_reply(h, gmail.address) for h in gmail.thread(c.thread_id)
+                _is_reply(h, gmail.address) for h in threads[c.thread_id]
             ):
                 c.status = "replied"
             else:
@@ -158,7 +156,7 @@ class Engine:
         return (date.fromisoformat(last) - timedelta(days=1)).isoformat() if last else ""
 
     def send(self, batch_id: str, gmail: Any, today: date | None = None) -> dict[str, Any]:
-        """Send exactly the approved drafts, within the daily cap."""
+        """Send exactly the approved drafts, one at a time with a pause between."""
         today = today or date.today()
         batch = self.batch(batch_id)
         if not batch["approved"]:
@@ -170,8 +168,6 @@ class Engine:
         config = self.track(batch["track"])
         sent, skipped, failed = [], [], []
         for draft in list(batch["drafts"]):
-            if self.store.sent_on(today) >= self.daily_cap:
-                break
             c = self.store.contacts.get(draft["email"])
             # Re-check now: a reply or another batch may have changed things.
             if c is None or c not in self.due(
@@ -219,10 +215,8 @@ class Engine:
         """Record people you already emailed, so they are never emailed twice."""
         config, added = self.track(track), 0
         known = {c.thread_id for c in self.store.contacts.values()}
-        for thread_id in gmail.threads_with_label(label):
-            if thread_id in known:
-                continue
-            messages = gmail.thread(thread_id)
+        new = [i for i in gmail.threads_with_label(label) if i not in known]
+        for thread_id, messages in _read_threads(gmail, new).items():
             mine = [h for h in messages if address_of(h.get("from", "")) == gmail.address]
             if not mine:
                 continue
@@ -248,7 +242,7 @@ class Engine:
         return added
 
     def status(self, today: date | None = None) -> dict[str, Any]:
-        """Counts per track, follow-ups due and remaining sends today."""
+        """Counts per track and follow-ups due."""
         today = today or date.today()
         tracks = {}
         for name in self.tracks:
@@ -260,7 +254,14 @@ class Engine:
                 "counts": counts,
                 "follow_ups_due": len(self.due(name, follow_up=True, today=today)),
             }
-        return {"tracks": tracks, "sends_left_today": self.daily_cap - self.store.sent_on(today)}
+        return {"tracks": tracks}
+
+
+def _read_threads(gmail: Any, ids: list[str]) -> dict[str, list[dict[str, str]]]:
+    """Several threads at once where the mail client can, one by one where it cannot."""
+    if hasattr(gmail, "read_threads"):
+        return gmail.read_threads(ids)
+    return {i: gmail.thread(i) for i in ids}
 
 
 def _sent_date(headers: dict[str, str]) -> date:

@@ -7,7 +7,7 @@ import unittest
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from outreach.engine import HARD_DAILY_CAP, Engine
+from outreach.engine import Engine
 from outreach.store import Store
 
 NOW = datetime(2027, 1, 4, 9, 0)
@@ -52,7 +52,7 @@ class EngineTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "state.json"
-        self.engine = Engine(Store(self.path), TRACKS, daily_cap=2, delay=0)
+        self.engine = Engine(Store(self.path), TRACKS, delay=0)
         self.gmail = FakeGmail()
         for n in range(3):
             self.engine.add_contact(email=f"p{n}@x.com", track="t", company=f"C{n}")
@@ -68,20 +68,17 @@ class EngineTests(unittest.TestCase):
             self.engine.send(batch["batch_id"], self.gmail, TODAY)
         self.assertEqual(self.gmail.sent, [])
 
-    def test_daily_cap_holds_across_batches(self) -> None:
-        self.assertEqual(len(self.send_batch()["sent"]), 2)
-        self.assertEqual(self.send_batch()["sent"], [])
-        self.assertEqual(len(self.gmail.sent), 2)
-        self.assertLessEqual(
-            Engine(Store(self.path), TRACKS, daily_cap=500).daily_cap, HARD_DAILY_CAP
-        )
+    def test_there_is_no_daily_limit(self) -> None:
+        for n in range(3, 40):
+            self.engine.add_contact(email=f"p{n}@x.com", track="t", company=f"C{n}")
+        self.assertEqual(len(self.send_batch()["sent"]), 40)
 
     def test_same_batch_never_double_sends(self) -> None:
         batch = self.engine.preview("t", now=NOW)
         self.engine.approve(batch["batch_id"])
         self.engine.send(batch["batch_id"], self.gmail, TODAY)
         self.engine.send(batch["batch_id"], self.gmail, TODAY + timedelta(days=1))
-        self.assertEqual(len(self.gmail.sent), 2)
+        self.assertEqual(len(self.gmail.sent), 3)
 
     def test_two_follow_up_batches_send_once(self) -> None:
         self.send_batch()
@@ -90,7 +87,7 @@ class EngineTests(unittest.TestCase):
         for n, batch in enumerate(batches):
             self.engine.approve(batch["batch_id"])
             self.engine.send(batch["batch_id"], self.gmail, later.date() + timedelta(days=n))
-        self.assertEqual(len(self.gmail.sent), 4)
+        self.assertEqual(len(self.gmail.sent), 6)
 
     def test_import_marks_people_already_emailed(self) -> None:
         self.gmail.threads_with_label = lambda name: ["old"]
@@ -110,7 +107,8 @@ class EngineTests(unittest.TestCase):
         self.gmail.bounced.add("p1@x.com")
         later = TODAY + timedelta(days=8)
         self.engine.sync(self.gmail, later)
-        self.assertEqual(self.engine.due("t", follow_up=True, today=later), [])
+        due = [c.email for c in self.engine.due("t", follow_up=True, today=later)]
+        self.assertEqual(due, ["p2@x.com"])
 
     def test_auto_reply_does_not_stop_follow_up(self) -> None:
         self.send_batch()
@@ -135,7 +133,6 @@ class EngineTests(unittest.TestCase):
 
     def test_missing_field_is_reported_not_sent(self) -> None:
         self.engine.add_contact(email="blank@x.com", track="t")
-        self.engine.daily_cap = 10
         result = self.engine.preview("t", now=NOW)
         self.assertEqual(len(result["drafts"]), 3)
         self.assertIn("blank@x.com", result["problems"][0])
@@ -171,8 +168,8 @@ class FastSyncTest(unittest.TestCase):
             def incoming_threads(self, since):
                 return {"2"}
 
-            def bounce_mentions(self, emails, since):
-                return False
+            def bounce_mentions(self, groups, since):
+                return [False] * len(groups)
 
             def bounces_for(self, email, since=""):
                 raise AssertionError("no bounce was mentioned")

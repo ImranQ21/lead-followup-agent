@@ -8,7 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from outreach.compose import Writer, claude_writer, load_tracks
-from outreach.engine import DEFAULT_DAILY_CAP, Engine
+from outreach.engine import Engine
 from outreach.store import Store
 
 
@@ -25,11 +25,7 @@ def engine() -> Engine:
     for track in tracks.values():
         if track.get("attachment"):
             track["attachment"] = str(home() / Path(track["attachment"]).expanduser())
-    return Engine(
-        Store(home() / "state.json"),
-        tracks,
-        daily_cap=int(os.getenv("DAILY_CAP", str(DEFAULT_DAILY_CAP))),
-    )
+    return Engine(Store(home() / "state.json"), tracks)
 
 
 def writer() -> Writer | None:

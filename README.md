@@ -21,7 +21,7 @@ outreach import startup "Outreach/Example" --segment example
 ## Safety rules
 
 - Nothing is sent until you approve the exact drafts in your terminal.
-- At most 15 emails a day by default (hard limit 25).
+- Emails go out one at a time, 20 seconds apart. There is no daily limit, but Gmail can block accounts that send too much.
 - One address is one contact. Nobody gets the same first email twice.
 - Replies, bounces and opt-outs stop all further email. Automatic replies are ignored.
 - One follow-up by default, sent in the original thread.

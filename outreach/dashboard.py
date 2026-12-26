@@ -126,7 +126,6 @@ def snapshot(engine: Engine) -> dict[str, Any]:
     account = app.home() / "account.txt"
     return {
         "today": today.isoformat(),
-        "left": info["sends_left_today"],
         "tracks": info["tracks"],
         "people": people,
         "upcoming": [{"date": d, "track": t, "count": n} for (d, t), n in sorted(upcoming.items())],
