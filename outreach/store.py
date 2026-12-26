@@ -31,6 +31,7 @@ class Contact:
     message_id: str = ""
     subject: str = ""
     last_sent: str = ""
+    answer_since: str = ""  # date of their message you have not answered yet
 
     def __post_init__(self) -> None:
         self.email = self.email.strip().lower()

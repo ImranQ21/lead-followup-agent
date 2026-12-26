@@ -144,8 +144,26 @@ class Engine:
             else:
                 continue
             changed[c.status].append(c.email)
+        self._mark_unanswered(gmail, threads)
         self.store.save()
         return changed
+
+    def _mark_unanswered(self, gmail: Any, read: dict[str, list[dict[str, str]]]) -> None:
+        """Note who wrote last in each replied thread: them or you."""
+        replied = [c for c in self.store.contacts.values() if c.status == "replied" and c.thread_id]
+        unread = [c.thread_id for c in replied if c.thread_id not in read]
+        threads = {**read, **_read_threads(gmail, unread)}
+        for c in replied:
+            messages = threads.get(c.thread_id)
+            if not messages:
+                continue  # deleted from Gmail: leave it as it was
+            real = [
+                h
+                for h in messages
+                if address_of(h.get("from", "")) == gmail.address or _is_reply(h, gmail.address)
+            ]
+            waiting = bool(real) and _is_reply(real[-1], gmail.address)
+            c.answer_since = _sent_date(real[-1]).isoformat() if waiting else ""
 
     def _emailed_since(self, c: Contact) -> str:
         """The day before we last emailed them, so old bounce notices are ignored."""

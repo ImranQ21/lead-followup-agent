@@ -110,6 +110,17 @@ class EngineTests(unittest.TestCase):
         due = [c.email for c in self.engine.due("t", follow_up=True, today=later)]
         self.assertEqual(due, ["p2@x.com"])
 
+    def test_unanswered_reply_is_flagged_until_you_answer(self) -> None:
+        self.send_batch()
+        thread = self.gmail.threads["th-p0@x.com"]
+        thread.append({"from": "p0@x.com", "date": "Tue, 5 Jan 2027 10:00:00 -0600"})
+        self.engine.sync(self.gmail)
+        contact = self.engine.store.contacts["p0@x.com"]
+        self.assertEqual(contact.answer_since, "2027-01-05")
+        thread.append({"from": "me@example.com"})
+        self.engine.sync(self.gmail)
+        self.assertEqual(contact.answer_since, "")
+
     def test_auto_reply_does_not_stop_follow_up(self) -> None:
         self.send_batch()
         self.gmail.threads["th-p0@x.com"].append(

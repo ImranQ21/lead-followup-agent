@@ -110,6 +110,7 @@ th{padding:2px 0}th button{padding-left:16px;padding-right:4px}td{padding-left:1
 #stats span.key{white-space:nowrap}#stats b{font-size:20px}#stats button{gap:8px;padding-left:12px;padding-right:8px}
 #todo .bar.ready{border-color:var(--line);border-left:3px solid var(--warn)}
 .tag{border:0;padding:0;font-weight:600}.tag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px}
+.tag.answer{color:var(--warn)}
 .tag.sent{color:var(--mute);font-weight:400}.tag.sent::before{background:var(--warn)}
 .quiet{background:transparent}.checked{display:flex;align-items:center;gap:12px}
 .never{margin-top:28px;padding-top:14px;border-top:1px solid var(--line)}
@@ -151,7 +152,8 @@ const COLS=[["name","Name",p=>p.name||p.email],["company","Company",p=>company(p
 const day=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";
 function order(list){
  // Until a column is picked: replies first, then the most recently emailed.
- if(!sort)return list.sort((a,b)=>(b.status==="replied")-(a.status==="replied")||b.last.localeCompare(a.last));
+ // People waiting on you come first, longest wait at the top.
+ if(!sort)return list.sort((a,b)=>!!b.answer-!!a.answer||a.answer.localeCompare(b.answer)||(b.status==="replied")-(a.status==="replied")||b.last.localeCompare(a.last));
  const get=COLS.find(c=>c[0]===sort)[2];
  // Blank values stay at the bottom in both directions.
  return list.sort((a,b)=>{const x=get(a),y=get(b);return !x-!y||(asc?1:-1)*x.localeCompare(y)});
@@ -166,17 +168,17 @@ function render(){
  $("head").textContent=track+" outreach";
  $("tabs").innerHTML=names.map(t=>`<button data-tab="${esc(t)}" ${t===track?'aria-current="page"':""}><span>${esc(t)}</span><span class="mute">${S.people.filter(p=>p.track===t).length}</span></button>`).join("");
  const due=(S.tracks[track]||{}).follow_ups_due||0,next=S.upcoming.find(u=>u.track===track),many=n=>n===1?"follow-up":"follow-ups";
- const replies=count("replied"),replied=replies?`<div class="bar"><b>${replies} ${replies===1?"person":"people"} replied</b><button data-filter="replied">Show replies</button></div>`:"";
+ const owed=P.filter(p=>p.answer).length,replied=owed?`<div class="bar"><b>${owed} ${owed===1?"person is":"people are"} waiting for your answer</b><button data-filter="replied">Show replies</button></div>`:"";
  $("todo").innerHTML=replied+(due?`<div class="bar ready"><b>${due} ${many(due)} ${due===1?"is":"are"} ready</b><button class="primary" data-draft="${esc(track)}" ${S.job.running?"disabled":""}>Review drafts</button></div>`
   :`<div class="bar"><span><b>Nothing to send today.</b> <span class="mute">${next?`Next: ${next.count} ${many(next.count)} on ${fmt(next.date)}`:"No follow-ups scheduled."}</span></span></div>`);
  const sentTo=P.filter(p=>p.status!=="new").length,rate=sentTo?Math.round(100*count("replied")/sentTo):0;
  $("stats").innerHTML=[["all","All contacts",P.length,"var(--mute)",`${sentTo} emailed`],["replied","Replied",count("replied"),"var(--ok)",`${rate}% reply rate`],["sent","Waiting for reply",count("sent"),"var(--warn)","No answer yet"],["bounced","Bounced",count("bounced"),"var(--bad)","Could not be delivered"]].map(([k,l,n,c,h])=>`<button data-filter="${k}" aria-pressed="${k===filter}" style="--c:${c}"><span class="key">${l}</span><b>${n}</b><small>${h}</small></button>`).join("");
  $("cols").innerHTML=COLS.map(([k,l])=>`<th aria-sort="${k===sort?(asc?"ascending":"descending"):"none"}"><button data-sort="${k}">${l}${k===sort?(asc?" ↑":" ↓"):""}</button></th>`).join("");
  const q=$("q").value.toLowerCase(),list=order(P.filter(p=>(filter==="all"||p.status===filter)&&[p.email,p.name,company(p),p.subject].join(" ").toLowerCase().includes(q)));
- const tag=p=>`<span class="tag ${esc(p.status)}">${p.status==="sent"?"Waiting":label[p.status]||esc(p.status)}</span>`;
+ const tag=p=>p.answer?`<span class="tag answer">Since ${day(p.answer)}</span>`:`<span class="tag ${esc(p.status)}">${p.status==="sent"?"Waiting":label[p.status]||esc(p.status)}</span>`;
  const row=p=>`<tr data-row="${esc(p.email)}" class="${p.email===picked?"sel":""}"><td title="${esc(p.email)}"><button data-pick="${esc(p.email)}">${esc(p.name||p.email)}</button></td><td>${esc(company(p))}</td><td>${tag(p)}</td><td>${day(p.last)}</td><td>${day(p.due)}</td></tr>`;
  // In the default view, split the table into labelled groups.
- const groups=sort||filter!=="all"?[["","",list]]:[["Replied","Read and answer these",list.filter(p=>p.status==="replied")],["Waiting for reply","A follow-up goes out only if you approve it",list.filter(p=>p.status==="sent")],["Everything else","Bounced, stopped or not emailed",list.filter(p=>p.status!=="replied"&&p.status!=="sent")]];
+ const groups=sort||filter!=="all"?[["","",list]]:[["Needs your answer","They wrote last. Longest wait first",list.filter(p=>p.answer)],["Replied","You wrote last",list.filter(p=>p.status==="replied"&&!p.answer)],["Waiting for reply","A follow-up goes out only if you approve it",list.filter(p=>p.status==="sent")],["Everything else","Bounced, stopped or not emailed",list.filter(p=>p.status!=="replied"&&p.status!=="sent")]];
  $("rows").innerHTML=groups.filter(g=>g[2].length).map(([t,h,g])=>(t?`<tr class="group"><td colspan="5">${t} (${g.length})<span>${h}</span></td></tr>`:"")+g.map(row).join("")).join("")||`<tr><td colspan="5" class="mute">No match.</td></tr>`;
  $("count").textContent=`${list.length} of ${P.length} contacts`;
  if(held){const el=[...document.querySelectorAll(`[data-${held}]`)].find(e=>e.dataset[held]===heldValue);if(el)el.focus({preventScroll:true})}
@@ -263,6 +265,6 @@ $("cancel").onclick=()=>$("dlg").close();
 $("go").onclick=()=>{const emails=boxes().filter(b=>b.checked).map(b=>b.value);if(!confirm(`Send ${emails.length} email${emails.length===1?"":"s"} from your Gmail now?`))return;$("dlg").close();act("/api/send",{batch_id:batch,emails})};
 // Fill the screen, even if the browser ignored the start-maximized flag.
 try{moveTo(0,0);resizeTo(screen.availWidth,screen.availHeight)}catch(e){}
-load().catch(e=>alert(e.message));
+load().then(()=>{if(!S.job.running)act("/api/refresh",{})}).catch(e=>alert(e.message));
 setInterval(()=>load().catch(()=>{$("job").hidden=false;$("job").className="bar err";$("job").textContent="The dashboard stopped. Close this window and open Outreach again."}),2000);
 </script></body></html>

@@ -82,7 +82,7 @@ class Gmail:
     def thread(self, thread_id: str) -> list[dict[str, str]]:
         """Headers of each message in a thread, oldest first."""
         data = self.api.threads().get(userId="me", id=thread_id, format="metadata").execute()
-        return [_headers(m) for m in data.get("messages", [])]
+        return _sent_headers(data)
 
     def bounces_for(self, email: str, since: str = "") -> bool:
         """True if a delivery failure since that date (YYYY-MM-DD) mentions this address."""
@@ -137,7 +137,7 @@ class Gmail:
             )
         return sorted(out, key=lambda m: m["time"])
 
-    def _grouped(self, requests: dict[str, Any]) -> dict[str, Any]:
+    def _grouped(self, requests: dict[str, Any], skip_missing: bool = False) -> dict[str, Any]:
         """Send many read requests together instead of one round trip each."""
         got: dict[str, Any] = {}
 
@@ -154,7 +154,12 @@ class Gmail:
         # Anything Gmail turned away in a group is asked for again on its own.
         for key in keys:
             if key not in got:
-                got[key] = requests[key]().execute()
+                try:
+                    got[key] = requests[key]().execute()
+                except Exception as exc:
+                    gone = getattr(getattr(exc, "resp", None), "status", None) == 404
+                    if not (skip_missing and gone):
+                        raise
         return got
 
     def _full_messages(self, ids: list[str]) -> list[dict[str, Any]]:
@@ -172,8 +177,8 @@ class Gmail:
         def get(thread_id: str) -> Any:
             return lambda: self.api.threads().get(userId="me", id=thread_id, format="metadata")
 
-        got = self._grouped({i: get(i) for i in thread_ids})
-        return {i: [_headers(m) for m in data.get("messages", [])] for i, data in got.items()}
+        got = self._grouped({i: get(i) for i in thread_ids}, skip_missing=True)
+        return {i: _sent_headers(data) for i, data in got.items()}
 
     def find_label(self, name: str) -> str:
         """Label id for a name, or an empty string."""
@@ -210,6 +215,11 @@ class Gmail:
             page = data.get("nextPageToken")
             if not page:
                 return ids
+
+
+def _sent_headers(thread: dict[str, Any]) -> list[dict[str, str]]:
+    """Headers of the messages in a thread, leaving out unsent drafts."""
+    return [_headers(m) for m in thread.get("messages", []) if "DRAFT" not in m.get("labelIds", [])]
 
 
 def _headers(message: dict[str, Any]) -> dict[str, str]:

@@ -119,6 +119,7 @@ def snapshot(engine: Engine) -> dict[str, Any]:
                 "subject": c.subject,
                 "thread": c.thread_id,
                 "last": last,
+                "answer": c.answer_since if c.status == "replied" else "",
                 "due": due,
                 "stopped": c.status in STOPPED,
             }
@@ -164,6 +165,9 @@ def import_labels(engine: Engine, gmail: Gmail) -> int:
 
 
 def do_refresh() -> dict[str, Any]:
+    state = app.home() / "state.json"
+    if state.exists():  # keep the previous copy, since a refresh rewrites it
+        shutil.copyfile(state, app.home() / "state.backup.json")
     engine, gmail = app.engine(), connect()
     added = import_labels(engine, gmail)
     JOB["text"] = "Checking for replies"
