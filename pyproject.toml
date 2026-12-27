@@ -1,0 +1,37 @@
+[project]
+name = "outreach-agent"
+version = "0.3.0"
+description = "Draft, approve, send and track email outreach, with an MCP server."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "anthropic>=0.40",
+    "python-dotenv>=1.0",
+    "google-auth>=2.30",
+    "google-auth-oauthlib>=1.2",
+    "google-api-python-client>=2.140",
+    "mcp>=2,<3",
+]
+
+[project.scripts]
+outreach = "outreach.cli:main"
+outreach-mcp = "outreach.mcp_server:main"
+
+[tool.setuptools]
+packages = ["outreach"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ANN"]
+ignore = ["ANN401"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN"]

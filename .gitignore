@@ -1,0 +1,32 @@
+# Secrets and credentials
+.env
+credentials.json
+token.json
+
+# Private outreach data: contacts, templates, attachments
+tracks.json
+state.json
+state.backup.json
+sheet.json
+sheet-cache.json
+state.tmp
+*.csv
+!examples/*.csv
+*.pdf
+sponsors.json
+leads.json
+sent.json
+*.log
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.ruff_cache/
+.claude/
+.vscode/
+.idea/
+!examples/tracks.json
+account.txt
